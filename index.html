@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>พูดคุยในวิทยาลัย</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <a href="index.html" class="logo" data-i18n="app_name">พูดคุยในวิทยาลัย</a>
+            <nav id="nav-menu">
+                <!-- Dynamic Content -->
+            </nav>
+        </header>
+
+        <div class="search-bar" id="search-section">
+            <span class="search-icon">🔍</span>
+            <input type="text" id="search-input" placeholder="ค้นหากระทู้ หรือ #แฮชแท็ก..." onkeyup="handleSearch()"
+                data-i18n-placeholder="search_placeholder">
+        </div>
+
+        <div class="filter-bar" id="category-filters">
+            <button class="filter-btn active" onclick="filterCategory('all')" data-i18n="filter_all">ทั้งหมด</button>
+            <button class="filter-btn" onclick="filterCategory('ทั่วไป')" data-i18n="filter_general">ทั่วไป</button>
+            <button class="filter-btn" onclick="filterCategory('คำถาม')" data-i18n="filter_question">คำถาม</button>
+            <button class="filter-btn" onclick="filterCategory('ข่าวสาร')" data-i18n="filter_news">ข่าวสาร</button>
+            <button class="filter-btn" onclick="filterCategory('รีวิว')" data-i18n="filter_review">รีวิว</button>
+        </div>
+
+        <div id="create-post-section" class="card hidden">
+            <h2 data-i18n="create_header">สร้างกระทู้ใหม่</h2>
+            <div class="form-group">
+                <select id="post-category"
+                    style="width: 100%; padding: 0.5rem; border-radius: var(--radius); border: 1px solid var(--border); background: var(--bg-color); color: var(--text-main);">
+                    <option value="ทั่วไป" data-i18n="cat_general">หมวดหมู่: ทั่วไป</option>
+                    <option value="คำถาม" data-i18n="cat_question">หมวดหมู่: คำถาม</option>
+                    <option value="ข่าวสาร" data-i18n="cat_news">หมวดหมู่: ข่าวสาร</option>
+                    <option value="รีวิว" data-i18n="cat_review">หมวดหมู่: รีวิว</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <input type="text" id="post-title" placeholder="หัวข้อกระทู้..."
+                    data-i18n-placeholder="post_title_placeholder">
+            </div>
+            <div class="form-group">
+                <textarea id="post-content" rows="4" placeholder="เนื้อหา..."
+                    data-i18n-placeholder="post_content_placeholder"></textarea>
+            </div>
+            <div class="form-group">
+                <label style="font-size: 0.9rem; color: var(--text-muted);" data-i18n="post_image_label">แนบรูปภาพ
+                    (ถ้ามี)</label>
+                <input type="file" id="post-image-input" accept="image/*">
+                <input type="hidden" id="post-image-base64">
+            </div>
+            <button class="btn btn-primary" onclick="createPost()" data-i18n="post_btn">โพสต์</button>
+        </div>
+
+        <div id="settings-section" class="card hidden">
+            <h2 data-i18n="settings_header">ตั้งค่า</h2>
+
+            <div style="margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
+                <h3 data-i18n="lang_header">ภาษา (Language)</h3>
+                <div class="flex-between mt-4">
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn btn-secondary" onclick="i18n.setLanguage('th')" id="lang-th">TH</button>
+                        <button class="btn btn-secondary" onclick="i18n.setLanguage('en')" id="lang-en">EN</button>
+                    </div>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
+                <h3 data-i18n="display_header">การแสดงผล</h3>
+                <div class="flex-between mt-4">
+                    <span data-i18n="dark_mode">โหมดมืด (Dark Mode)</span>
+                    <button id="theme-toggle-btn" class="btn btn-secondary" onclick="toggleTheme()">เปิดใช้งาน</button>
+                </div>
+            </div>
+
+            <div style="margin-bottom: 2rem; padding-bottom: 1rem; border-bottom: 1px solid var(--border);">
+                <h3 data-i18n="security_header">ความปลอดภัย</h3>
+                <div class="form-group mt-4">
+                    <label data-i18n="old_pass">รหัสผ่านเดิม</label>
+                    <input type="password" id="old-password">
+                </div>
+                <div class="form-group">
+                    <label data-i18n="new_pass">รหัสผ่านใหม่</label>
+                    <input type="password" id="new-password">
+                </div>
+                <button class="btn btn-primary" onclick="handleChangePassword()"
+                    data-i18n="change_pass_btn">ยืนยันการเปลี่ยนรหัสผ่าน</button>
+            </div>
+
+            <button class="btn btn-secondary" style="width: 100%;" onclick="toggleSettings()"
+                data-i18n="close_btn">ปิดหน้าต่าง</button>
+        </div>
+
+        <div id="edit-post-section" class="card hidden">
+            <h2 data-i18n="edit_header">แก้ไขกระทู้</h2>
+            <input type="hidden" id="edit-post-id">
+            <div class="form-group">
+                <input type="text" id="edit-post-title" placeholder="หัวข้อกระทู้..."
+                    data-i18n-placeholder="post_title_placeholder">
+            </div>
+            <div class="form-group">
+                <textarea id="edit-post-content" rows="4" placeholder="เนื้อหา..."
+                    data-i18n-placeholder="post_content_placeholder"></textarea>
+            </div>
+            <button class="btn btn-primary" onclick="submitEdit()" data-i18n="save_edit_btn">บันทึกการแก้ไข</button>
+            <button class="btn btn-secondary" onclick="closeEdit()" data-i18n="cancel_btn">ยกเลิก</button>
+        </div>
+
+        <div id="posts-container">
+            <!-- Posts will be loaded here -->
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // UI Logic for Index
+        const navMenu = document.getElementById('nav-menu');
+        const createPostSection = document.getElementById('create-post-section');
+        const postsContainer = document.getElementById('posts-container');
+
+        function renderNav() {
+            const header = document.querySelector('header');
+            if (auth.currentUser) {
+                header.style.justifyContent = 'flex-start'; // Move logo to left
+                let adminLink = auth.isAdmin() ? `<a href="admin.html" style="color: var(--danger);">${i18n.t('admin_panel')}</a>` : '';
+                navMenu.innerHTML = `
+                <span>${i18n.t('welcome')}, ${auth.currentUser.username}</span>
+                ${adminLink}
+                <button class="btn btn-secondary" onclick="toggleSettings()">${i18n.t('settings')}</button>
+                <button class="btn btn-primary" onclick="auth.logout()">${i18n.t('logout')}</button>
+            `;
+                createPostSection.classList.remove('hidden');
+            } else {
+                header.style.justifyContent = 'center'; // Keep logo centered
+                navMenu.innerHTML = `
+                <a href="login.html">${i18n.t('login_link')}</a>
+            `;
+                createPostSection.classList.add('hidden');
+            }
+        }
+
+        let currentCategory = 'all';
+
+        function renderPosts(filterText = '') {
+            const posts = db.getPosts();
+            postsContainer.innerHTML = '';
+
+            // Handle Hashtag Search (starts with #)
+            let tagFilter = null;
+            if (filterText.startsWith('#')) {
+                tagFilter = filterText.substring(1).toLowerCase();
+            }
+
+            const filteredPosts = posts.filter(p => {
+                const matchesSearch = p.title.toLowerCase().includes(filterText.toLowerCase()) ||
+                    p.content.toLowerCase().includes(filterText.toLowerCase());
+
+                const matchesCategory = currentCategory === 'all' || p.category === currentCategory;
+
+                // If searching by tag, check content only for that tag
+                if (tagFilter) {
+                    return p.content.toLowerCase().includes('#' + tagFilter) ||
+                        p.title.toLowerCase().includes('#' + tagFilter);
+                }
+
+                return matchesSearch && matchesCategory;
+            });
+
+            if (filteredPosts.length === 0) {
+                postsContainer.innerHTML = `<p class="text-center" style="color: var(--text-muted);">${i18n.t('no_posts')}</p>`;
+                return;
+            }
+
+            filteredPosts.forEach(post => {
+                const date = formatDate(post.timestamp);
+                const categoryBadge = post.category ? `<span class="category-badge">${post.category}</span>` : '';
+
+                let imageHtml = '';
+                if (post.image) {
+                    imageHtml = `<img src="${post.image}" class="post-image" alt="Post Image">`;
+                }
+
+                let actionBtns = '';
+                // Show actions if Admin OR Author
+                if (auth.currentUser && (auth.isAdmin() || auth.currentUser.username === post.author)) {
+                    actionBtns = `
+                        <div style="float: right; display: flex; gap: 0.3rem;">
+                            <button class="btn btn-secondary" style="padding: 0.2rem 0.4rem; font-size: 0.7rem;" onclick="startEdit('${post.id}')">${i18n.t('edit_btn')}</button>
+                            <button class="btn btn-danger" style="padding: 0.2rem 0.4rem; font-size: 0.7rem;" onclick="deletePost('${post.id}')">${i18n.t('delete_btn')}</button>
+                        </div>
+                    `;
+                }
+
+                // Comments rendering
+                let commentsHtml = '';
+                if (post.comments && post.comments.length > 0) {
+                    commentsHtml = post.comments.map(c => {
+                        let commentActions = '';
+                        if (auth.currentUser && (auth.isAdmin() || auth.currentUser.username === c.author)) {
+                            commentActions = `
+                                <div class="comment-actions" style="margin-top: 5px; display: flex; justify-content: flex-end; gap: 0.3rem;">
+                                    <button class="btn btn-secondary" style="font-size: 0.65rem; padding: 0.1rem 0.3rem;" onclick="editComment('${post.id}', '${c.id}', '${escapeHtml(c.text)}')">${i18n.t('edit_btn')}</button>
+                                    <button class="btn btn-danger" style="font-size: 0.65rem; padding: 0.1rem 0.3rem;" onclick="deleteComment('${post.id}', '${c.id}')">${i18n.t('delete_btn')}</button>
+                                </div>
+                            `;
+                        }
+                        return `
+                        <div class="comment">
+                            <div class="comment-meta">${escapeHtml(c.author)} • ${formatDate(c.timestamp)}</div>
+                            <div>${processContent(c.text)}</div>
+                            
+                            <!-- Comment Reactions -->
+                            <div class="comment-reactions">
+                                ${(() => {
+                                const cReactions = c.reactions || { like: [], love: [], haha: [] };
+                                const cLikeCount = cReactions.like ? cReactions.like.length : 0;
+                                const cLoveCount = cReactions.love ? cReactions.love.length : 0;
+                                const cHahaCount = cReactions.haha ? cReactions.haha.length : 0;
+                                const isCmReacted = (type) => auth.currentUser && cReactions[type] && cReactions[type].includes(auth.currentUser.username) ? 'active' : '';
+
+                                return `
+                                        <button class="reaction-btn reaction-btn-sm ${isCmReacted('like')}" onclick="toggleCommentReaction('${post.id}', '${c.id}', 'like')">👍 ${cLikeCount > 0 ? cLikeCount : ''}</button>
+                                        <button class="reaction-btn reaction-btn-sm ${isCmReacted('love')}" onclick="toggleCommentReaction('${post.id}', '${c.id}', 'love')">❤️ ${cLoveCount > 0 ? cLoveCount : ''}</button>
+                                        <button class="reaction-btn reaction-btn-sm ${isCmReacted('haha')}" onclick="toggleCommentReaction('${post.id}', '${c.id}', 'haha')">😂 ${cHahaCount > 0 ? cHahaCount : ''}</button>
+                                    `;
+                            })()}
+                            </div>
+
+                            ${commentActions}
+                        </div>
+                    `}).join('');
+                } else {
+                    commentsHtml = `<p style="color: var(--text-muted); font-size: 0.9rem;">${i18n.t('no_comments')}</p>`;
+                }
+
+                // ... reply form ...
+                let replyForm = '';
+                if (auth.currentUser) {
+                    replyForm = `
+                        <div class="comment-form">
+                            <input type="text" id="comment-input-${post.id}" placeholder="${i18n.t('comment_placeholder')}" onkeypress="handleEnter(event, '${post.id}')">
+                            <button class="btn btn-secondary" onclick="submitComment('${post.id}')">${i18n.t('send_btn')}</button>
+                        </div>
+                    `;
+                }
+
+                // Reactions Logic
+                const reactions = post.reactions || { like: [], love: [], haha: [] };
+                const likeCount = reactions.like ? reactions.like.length : 0;
+                const loveCount = reactions.love ? reactions.love.length : 0;
+                const hahaCount = reactions.haha ? reactions.haha.length : 0;
+
+                // Helper to check if current user reacted
+                const isReacted = (type) => auth.currentUser && reactions[type] && reactions[type].includes(auth.currentUser.username) ? 'active' : '';
+
+                const reactionHtml = `
+                    <div class="reaction-bar">
+                        <button class="reaction-btn ${isReacted('like')}" onclick="toggleReaction('${post.id}', 'like')">
+                            👍 ${likeCount > 0 ? likeCount : ''}
+                        </button>
+                        <button class="reaction-btn ${isReacted('love')}" onclick="toggleReaction('${post.id}', 'love')">
+                            ❤️ ${loveCount > 0 ? loveCount : ''}
+                        </button>
+                        <button class="reaction-btn ${isReacted('haha')}" onclick="toggleReaction('${post.id}', 'haha')">
+                            😂 ${hahaCount > 0 ? hahaCount : ''}
+                        </button>
+                    </div>
+                `;
+
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.innerHTML = `
+                <h2>${categoryBadge} ${processContent(post.title)}</h2>
+                <div class="card-meta">
+                    <span>By: ${escapeHtml(post.author)}</span>
+                    <span>${date}</span>
+                    ${actionBtns}
+                </div>
+                <div class="card-body">${processContent(post.content)}
+                ${imageHtml}
+                </div>
+                ${reactionHtml}
+                <div class="comments-section">
+                    <h4>ความคิดเห็น (${post.comments ? post.comments.length : 0})</h4>
+                    <div style="margin-top: 0.5rem; margin-bottom: 0.5rem;">${commentsHtml}</div>
+                    ${replyForm}
+                </div>
+            `;
+                postsContainer.appendChild(card);
+            });
+        }
+
+        function createPost() {
+            if (!auth.currentUser) return;
+
+            const title = document.getElementById('post-title').value;
+            const content = document.getElementById('post-content').value;
+            const category = document.getElementById('post-category').value;
+            const imageBase64 = document.getElementById('post-image-base64').value;
+
+            if (!title || !content) {
+                alert(i18n.t('alert_fill_data'));
+                return;
+            }
+
+            const newPost = {
+                id: 'post_' + Date.now(),
+                title,
+                content,
+                category,
+                image: imageBase64, // Store base64 string
+                author: auth.currentUser.username,
+                timestamp: new Date().toISOString()
+            };
+
+            db.savePost(newPost);
+
+            // Reset form
+            document.getElementById('post-title').value = '';
+            document.getElementById('post-content').value = '';
+            document.getElementById('post-image-input').value = '';
+            document.getElementById('post-image-base64').value = '';
+
+            renderPosts(document.getElementById('search-input').value);
+        }
+
+        // Image Processing
+        document.getElementById('post-image-input')?.addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function (event) {
+                    const img = new Image();
+                    img.onload = function () {
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+
+                        // Resize logic (Max 800px width)
+                        const MAX_WIDTH = 800;
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > MAX_WIDTH) {
+                            height *= MAX_WIDTH / width;
+                            width = MAX_WIDTH;
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        // Compress to JPEG 0.7 quality
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.7);
+                        document.getElementById('post-image-base64').value = dataUrl;
+                    };
+                    img.src = event.target.result;
+                };
+                reader.readAsDataURL(file);
+            }
+        });
+
+        function handleEnter(e, postId) {
+            if (e.key === 'Enter') submitComment(postId);
+        }
+
+        function submitComment(postId) {
+            const input = document.getElementById(`comment-input-${postId}`);
+            const text = input.value.trim();
+
+            if (!text) return;
+
+            const newComment = {
+                id: 'c_' + Date.now(),
+                text: text,
+                author: auth.currentUser.username,
+                timestamp: new Date().toISOString()
+            };
+
+            db.addComment(postId, newComment);
+            renderPosts();
+        }
+
+        function deletePost(id) {
+            if (!auth.currentUser) return;
+            if (confirm(i18n.t('confirm_delete_post'))) {
+                db.deletePost(id);
+                renderPosts();
+            }
+        }
+
+        // Helper to prevent XSS
+        function escapeHtml(text) {
+            if (!text) return text;
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        // Init
+        renderNav();
+        renderPosts();
+        loadTheme();
+
+        function toggleSettings() {
+            const settings = document.getElementById('settings-section');
+            const search = document.getElementById('search-section');
+            const filters = document.getElementById('category-filters');
+            const createPost = document.getElementById('create-post-section');
+            const posts = document.getElementById('posts-container');
+
+            settings.classList.toggle('hidden');
+            const isSettingsOpen = !settings.classList.contains('hidden');
+
+            if (isSettingsOpen) {
+                // Hide everything else
+                search.classList.add('hidden');
+                filters.classList.add('hidden');
+                createPost.classList.add('hidden');
+                posts.classList.add('hidden');
+            } else {
+                // Show everything else
+                search.classList.remove('hidden');
+                filters.classList.remove('hidden');
+                posts.classList.remove('hidden');
+                // Only show create post if logged in
+                if (auth.currentUser) {
+                    createPost.classList.remove('hidden');
+                }
+            }
+        }
+
+        // Theme Logic
+        function toggleTheme() {
+            document.body.classList.toggle('dark-mode');
+            const isDark = document.body.classList.contains('dark-mode');
+            localStorage.setItem('wb_theme', isDark ? 'dark' : 'light');
+            updateThemeBtn(isDark);
+        }
+
+        function handleChangePassword() {
+            const oldPass = document.getElementById('old-password').value;
+            const newPass = document.getElementById('new-password').value;
+
+            if (!oldPass || !newPass) {
+                alert('กรุณากรอกข้อมูลให้ครบ');
+                return;
+            }
+
+            const result = auth.changePassword(oldPass, newPass);
+            if (result.success) {
+                alert('เปลี่ยนรหัสผ่านสำเร็จ!');
+                document.getElementById('old-password').value = '';
+                document.getElementById('new-password').value = '';
+                // toggleSettings(); // Optional: close or keep open
+            } else {
+                alert(result.message);
+            }
+        }
+
+        // Search Logic
+        function handleSearch() {
+            const text = document.getElementById('search-input').value;
+            renderPosts(text);
+        }
+
+        // Edit Logic
+        function startEdit(id) {
+            const posts = db.getPosts();
+            const post = posts.find(p => p.id === id);
+            if (post) {
+                document.getElementById('edit-post-id').value = post.id;
+                document.getElementById('edit-post-title').value = post.title;
+                document.getElementById('edit-post-content').value = post.content;
+
+                document.getElementById('edit-post-section').classList.remove('hidden');
+                document.getElementById('posts-container').classList.add('hidden');
+                window.scrollTo(0, 0);
+            }
+        }
+
+        function closeEdit() {
+            document.getElementById('edit-post-section').classList.add('hidden');
+            document.getElementById('posts-container').classList.remove('hidden');
+        }
+
+        function submitEdit() {
+            const id = document.getElementById('edit-post-id').value;
+            const title = document.getElementById('edit-post-title').value;
+            const content = document.getElementById('edit-post-content').value;
+
+            if (db.updatePost(id, title, content)) {
+                alert('แก้ไขเรียบร้อย');
+                closeEdit();
+                renderPosts(document.getElementById('search-input').value);
+            } else {
+                alert('เกิดข้อผิดพลาด');
+            }
+        }
+
+        // Comment Management
+        function deleteComment(postId, commentId) {
+            if (confirm(i18n.t('confirm_delete_comment'))) {
+                db.deleteComment(postId, commentId);
+                renderPosts(document.getElementById('search-input').value);
+            }
+        }
+
+        function editComment(postId, commentId, oldText) {
+            const newText = prompt(i18n.t('comment_placeholder'), oldText);
+            if (newText !== null && newText.trim() !== '') {
+                db.updateComment(postId, commentId, newText.trim());
+                renderPosts(document.getElementById('search-input').value);
+            }
+        }
+
+        function loadTheme() {
+            const theme = localStorage.getItem('wb_theme');
+            if (theme === 'dark') {
+                document.body.classList.add('dark-mode');
+                updateThemeBtn(true);
+            }
+        }
+
+        function updateThemeBtn(isDark) {
+            const btn = document.getElementById('theme-toggle-btn');
+            if (isDark) {
+                btn.textContent = 'ปิดใช้งาน';
+                btn.className = 'btn btn-primary';
+            } else {
+                btn.textContent = 'เปิดใช้งาน';
+                btn.className = 'btn btn-secondary';
+            }
+        }
+
+        // Tag & Category Logic
+        function processContent(text) {
+            if (!text) return '';
+            const safeText = escapeHtml(text);
+            // Regex to find #Hashtags (Thai & English characters)
+            return safeText.replace(/#([\w\u0E00-\u0E7F]+)/g, '<span class="hashtag" onclick="filterByTag(\'$1\')">#$1</span>');
+        }
+
+        function filterByTag(tag) {
+            document.getElementById('search-input').value = '#' + tag;
+            renderPosts('#' + tag);
+            // Reset category to all
+            filterCategory('all');
+        }
+
+        function filterCategory(category) {
+            currentCategory = category;
+
+            // Update UI buttons
+            const buttons = document.querySelectorAll('.filter-btn');
+            buttons.forEach(btn => {
+                if (btn.innerText === category || (category === 'all' && btn.innerText === 'ทั้งหมด')) {
+                    btn.classList.add('active');
+                } else {
+                    btn.classList.remove('active');
+                }
+            });
+
+            renderPosts(document.getElementById('search-input').value);
+        }
+
+        // Language Logic
+        function updatePage() {
+            // Update text content
+            document.querySelectorAll('[data-i18n]').forEach(el => {
+                const key = el.getAttribute('data-i18n');
+                el.innerText = i18n.t(key);
+            });
+            // Update placeholders
+            document.querySelectorAll('[data-i18n-placeholder]').forEach(el => {
+                const key = el.getAttribute('data-i18n-placeholder');
+                el.placeholder = i18n.t(key);
+            });
+
+            // Update Toggle Buttons
+            document.getElementById('lang-th').className = i18n.lang === 'th' ? 'btn btn-primary' : 'btn btn-secondary';
+            document.getElementById('lang-en').className = i18n.lang === 'en' ? 'btn btn-primary' : 'btn btn-secondary';
+
+            // Re-render Nav & Posts to apply logic
+            renderNav();
+            // Don't re-render posts here to avoid resetting filter state unnecessarily, 
+            // but we might need to if we translate buttons inside posts.
+            // Since "Edit/Delete" and "Comments" are rendered in JS strings, we need to update renderPosts function too.
+            const currentSearch = document.getElementById('search-input').value;
+            renderPosts(currentSearch);
+        }
+
+        // Reaction Logic
+        function toggleReaction(postId, type) {
+            if (!auth.currentUser) {
+                alert(i18n.t('alert_login_needed'));
+                return;
+            }
+
+            if (db.toggleReaction(postId, type, auth.currentUser.username)) {
+                // Determine current filter state to preserve view
+                const currentSearch = document.getElementById('search-input').value;
+                renderPosts(currentSearch);
+            }
+        }
+
+        function toggleCommentReaction(postId, commentId, type) {
+            if (!auth.currentUser) {
+                alert(i18n.t('alert_login_needed'));
+                return;
+            }
+
+            if (db.toggleCommentReaction(postId, commentId, type, auth.currentUser.username)) {
+                const currentSearch = document.getElementById('search-input').value;
+                renderPosts(currentSearch);
+            }
+        }
+
+        // Initial Load
+        updatePage();
+    </script>
+
+</body>
+
+</html>

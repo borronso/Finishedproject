@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - พูดคุยในวิทยาลัย</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <a href="index.html" class="logo">พูดคุยในวิทยาลัย <span
+                    style="font-size: 0.8em; color: var(--danger);">(Admin)</span></a>
+            <nav>
+                <a href="index.html">หน้าหลัก</a>
+                <button class="btn btn-secondary" onclick="auth.logout()">ออกจากระบบ</button>
+            </nav>
+        </header>
+
+        <div class="card">
+            <div class="flex-between">
+                <h2>ผู้ดูแลระบบ (Admins)</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="admin-table-body">
+                    <!-- Admins here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <div class="flex-between">
+                <h2>ผู้ใช้งานทั่วไป (Users)</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Username</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="user-table-body">
+                    <!-- Users here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="card">
+            <div class="flex-between">
+                <h2>จัดการกระทู้ (Posts)</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Author</th>
+                        <th>Date</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="post-table-body">
+                    <!-- Posts here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        // Theme Logic
+        function loadTheme() {
+            const theme = localStorage.getItem('wb_theme');
+            if (theme === 'dark') {
+                document.body.classList.add('dark-mode');
+            } else {
+                document.body.classList.remove('dark-mode');
+            }
+        }
+        loadTheme();
+
+        // Security Check: Hide/Redirect if not admin
+        if (!auth.isAdmin()) {
+            alert('คุณไม่มีสิทธิ์เข้าถึงหน้านี้');
+            window.location.href = 'index.html';
+        }
+
+        function renderUsers() {
+            // Render Admins
+            const admins = db.getAdmins();
+            const adminBody = document.getElementById('admin-table-body');
+            adminBody.innerHTML = admins.map(u => `
+            <tr>
+                <td>${u.id}</td>
+                <td>${u.username}</td>
+                <td><span style="color: var(--danger); font-weight: bold;">${u.role}</span></td>
+                <td>
+                    <button class="btn btn-warning" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; margin-right: 5px;" onclick="demoteUser('${u.id}')">ลดขั้น</button>
+                    <button class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="deleteUser('${u.id}')">ลบ</button>
+                </td>
+            </tr>
+            `).join('');
+
+            // Render Users
+            const users = db.getUsers();
+            const userBody = document.getElementById('user-table-body');
+            if (users.length === 0) {
+                userBody.innerHTML = '<tr><td colspan="4" class="text-center">ไม่มีผู้ใช้งานทั่วไป</td></tr>';
+            } else {
+                userBody.innerHTML = users.map(u => `
+                <tr>
+                    <td>${u.id}</td>
+                    <td>${u.username}</td>
+                    <td><span>${u.role}</span></td>
+                    <td>
+                        <button class="btn btn-secondary" style="padding: 0.3rem 0.6rem; font-size: 0.8rem; margin-right: 5px;" onclick="promoteUser('${u.id}')">เลื่อนขั้น</button>
+                        <button class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="deleteUser('${u.id}')">ลบ</button>
+                    </td>
+                </tr>
+                `).join('');
+            }
+        }
+
+        function deleteUser(id) {
+            if (confirm('ยืนยันการลบผู้ใช้งานนี้?')) {
+                if (db.deleteUser(id)) {
+                    renderUsers();
+                }
+            }
+        }
+
+        function promoteUser(id) {
+            if (confirm('ยืนยันการเลื่อนขั้นผู้ใช้งานนี้เป็น Admin?')) {
+                if (db.promoteUser(id)) {
+                    alert('เลื่อนขั้นสำเร็จ!');
+                    renderUsers();
+                } else {
+                    alert('เกิดข้อผิดพลาด');
+                }
+            }
+        }
+
+        function demoteUser(id) {
+            if (confirm('ยืนยันการลดขั้น Admin นี้กลับเป็นผู้ใช้งานทั่วไป?')) {
+                if (db.demoteUser(id)) {
+                    alert('ลดขั้นสำเร็จ!');
+                    renderUsers();
+                }
+                // Error handled in db.demoteUser (alert)
+            }
+        }
+
+        function renderPosts() {
+            const posts = db.getPosts();
+            const tbody = document.getElementById('post-table-body');
+
+            if (posts.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="4" class="text-center">ไม่มีข้อมูล</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = posts.map(p => `
+            <tr>
+                <td>${p.title}</td>
+                <td>${p.author}</td>
+                <td>${formatDate(p.timestamp)}</td>
+                <td>
+                    <button class="btn btn-danger" style="padding: 0.3rem 0.6rem; font-size: 0.8rem;" onclick="deletePost('${p.id}')">ลบ</button>
+                </td>
+            </tr>
+        `).join('');
+        }
+
+        function deletePost(id) {
+            if (confirm('ยืนยันการลบกระทู้นี้?')) {
+                db.deletePost(id);
+                renderPosts();
+            }
+        }
+
+        renderUsers();
+        renderPosts();
+    </script>
+
+</body>
+
+</html>

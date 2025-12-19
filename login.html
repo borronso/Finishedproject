@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="th">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เข้าสู่ระบบ - พูดคุยในวิทยาลัย</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <div class="container">
+        <header>
+            <a href="index.html" class="logo">พูดคุยในวิทยาลัย</a>
+        </header>
+
+        <div class="auth-container card">
+            <div id="login-form">
+                <h2 class="text-center">เข้าสู่ระบบ</h2>
+                <div class="form-group mt-4">
+                    <label>ชื่อผู้ใช้งาน</label>
+                    <input type="text" id="login-username">
+                </div>
+                <div class="form-group">
+                    <label>รหัสผ่าน</label>
+                    <input type="password" id="login-password">
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="handleLogin()">เข้าสู่ระบบ</button>
+                <p class="mt-4 text-center">
+                    ยังไม่มีบัญชี <a href="#" onclick="toggleAuthMode()">สมัครสมาชิก</a>
+                </p>
+                <p class="mt-2 text-center" style="font-size: 0.9em;">
+                    <a href="#" onclick="showReset()" style="color: var(--text-primary);">ลืมรหัสผ่าน</a>
+                </p>
+            </div>
+
+            <div id="register-form" class="hidden">
+                <h2 class="text-center">สมัครสมาชิก</h2>
+                <div class="form-group mt-4">
+                    <label>ชื่อผู้ใช้งาน</label>
+                    <input type="text" id="reg-username">
+                </div>
+                <div class="form-group">
+                    <label>รหัสผ่าน</label>
+                    <input type="password" id="reg-password">
+                </div>
+                <button class="btn btn-primary" style="width: 100%;" onclick="handleRegister()">สมัครสมาชิก</button>
+                <p class="mt-4 text-center">
+                    มีบัญชีอยู่แล้ว <a href="#" onclick="toggleAuthMode()">เข้าสู่ระบบ</a>
+                </p>
+            </div>
+
+            <div id="reset-form" class="hidden">
+                <h2 class="text-center">ลืมรหัสผ่าน</h2>
+                <div class="form-group mt-4">
+                    <label>ชื่อผู้ใช้งาน</label>
+                    <input type="text" id="reset-username">
+                </div>
+                <div class="form-group">
+                    <label>รหัสผ่านใหม่</label>
+                    <input type="password" id="reset-password">
+                </div>
+                <button class="btn btn-danger" style="width: 100%;" onclick="handleReset()">เปลี่ยนรหัสผ่าน</button>
+                <p class="mt-4 text-center">
+                    <a href="#" onclick="showLogin()">กลับไปหน้าเข้าสู่ระบบ</a>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+    <script>
+        if (auth.currentUser) {
+            window.location.href = 'index.html';
+        }
+
+        function toggleAuthMode() {
+            document.getElementById('login-form').classList.toggle('hidden');
+            document.getElementById('register-form').classList.toggle('hidden');
+            document.getElementById('reset-form').classList.add('hidden');
+        }
+
+        function showReset() {
+            document.getElementById('login-form').classList.add('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('reset-form').classList.remove('hidden');
+        }
+
+        function showLogin() {
+            document.getElementById('login-form').classList.remove('hidden');
+            document.getElementById('register-form').classList.add('hidden');
+            document.getElementById('reset-form').classList.add('hidden');
+        }
+
+        function handleLogin() {
+            const user = document.getElementById('login-username').value;
+            const pass = document.getElementById('login-password').value;
+
+            if (auth.login(user, pass)) {
+                // Check if user is admin, if so maybe redirect to admin panel? 
+                // Standard flow: go to index logic handles visibility
+                window.location.href = 'index.html';
+            } else {
+                alert('ชื่อผู้ใช้งานหรือรหัสผ่านไม่ถูกต้อง');
+            }
+        }
+
+        function handleRegister() {
+            const user = document.getElementById('reg-username').value;
+            const pass = document.getElementById('reg-password').value;
+
+            if (!user || !pass) {
+                alert('กรุณากรอกข้อมูล');
+                return;
+            }
+
+            const result = auth.register(user, pass);
+            if (result.success) {
+                alert('สมัครสมาชิกสำเร็จ! กรุณาเข้าสู่ระบบ');
+                toggleAuthMode();
+            } else {
+                alert(result.message);
+            }
+        }
+    </script>
+
+</body>
+
+</html>
